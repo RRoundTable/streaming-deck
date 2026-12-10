@@ -1,23 +1,31 @@
 # sih-sync
 
-버튼 하나로 T3 Code가 띄우는 self-improving-harness local-agent를 `origin/main` 최신으로 올린다. 끝나면 알림이 뜬다.
+버튼 하나로 T3 Code가 띄우는 self-improving-harness local-agent를 Mac과 VM(`agent-sandbox`) 모두 `origin/main` 최신으로 올린다. 둘은 동시에 돌고, 끝나면 머신마다 알림이 뜬다.
 
 | 키 | 하는 일 |
 |---|---|
-| Open 액션 → `Harness Sync.app` | `sih-sync-main` 실행 → 알림 (`옛 SHA → 새 SHA`) |
+| Open 액션 → `Harness Sync.app` | Mac·VM의 `sih-sync-main` 동시 실행 → 머신마다 알림 (`옛 SHA → 새 SHA`) |
 
 ## 동작
 
-실제 일은 `~/.local/bin/sih-sync-main`이 한다 (이 레포 밖, 머신마다 따로 둔다).
+실제 일은 머신마다 있는 `sih-sync-main`이 한다 (이 레포 밖, 머신마다 따로 둔다).
 
-1. `~/.local/share/sih/main`에서 `git fetch origin main` → `origin/main`을 detached checkout
-2. `cargo build --release -p cli`
-3. 옛 local-agent 어댑터를 끝낸다. 도는 turn(`harness run`)이 있으면 바로 죽이지 않고 `sih-sync-restart-watcher`가 turn이 끝난 뒤 끝낸다. T3가 다음 turn에 새 코드로 다시 띄운다.
+| | Mac | VM (`ssh agent-sandbox`) |
+|---|---|---|
+| 스크립트 | `~/.local/bin/sih-sync-main` | `/opt/sih/bin/sih-sync-main` |
+| checkout | `~/.local/share/sih/main` | `/opt/sih/repo` |
+| 빌드 | `cargo build --release -p cli` | `scripts/build-static-docker.sh` (정적 musl binary) |
+| 옛 어댑터 | 도는 turn이 있으면 `sih-sync-restart-watcher`가 끝난 뒤 끝낸다 | 바로 끝낸다 |
 
-`run.sh`는 이것을 감싸 중복 실행을 막고(`mkdir` lock), 로그를 `~/Library/Logs/sih-sync/`에 남기고, 결과를 알린다.
+둘 다 `git fetch origin main` → `origin/main`을 detached checkout → 빌드 → 옛 local-agent 어댑터를 끝낸다. T3가 다음 turn에 새 코드로 다시 띄운다.
+
+`run.sh`는 둘을 동시에 돌리고, 중복 실행을 막고(`mkdir` lock), 로그를 `~/Library/Logs/sih-sync/`에 `*.mac.log`·`*.vm.log`로 남기고, 결과를 머신마다 알린다.
+
+- VM은 IAP 터널로 붙으므로 `gcloud` 로그인이 살아 있어야 한다. 끊겼으면 VM 알림이 실패로 뜬다 (`tools/gcloud-auth`로 다시 로그인).
+- VM 호스트는 `SIH_SYNC_VM_HOST`로 바꿀 수 있다 (기본 `agent-sandbox`).
 
 - 이미 최신이어도 다시 빌드한다. 알림에 "이미 최신입니다"가 뜬다.
-- 빌드는 수십 초~몇 분 걸린다. 시작과 끝에 알림이 한 번씩 뜬다.
+- 빌드는 수십 초~몇 분 걸린다. 시작에 한 번, 끝에 머신마다 한 번 알림이 뜬다.
 
 ## 설치
 
