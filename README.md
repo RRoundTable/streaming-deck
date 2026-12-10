@@ -25,7 +25,7 @@
 
 `sd`와 독립된 Stream Deck 도구. 각 폴더의 README에 키와 설치 방법이 있다.
 
-- [sih-sync](tools/sih-sync/README.md): self-improving-harness local-agent를 origin/main 최신으로 받아 다시 빌드 (`sih-sync-main`)
+- [sih-sync](tools/sih-sync/README.md): self-improving-harness local-agent를 Mac·VM 모두 origin/main 최신으로 받아 다시 빌드 (`sih-sync-main`)
 - [polish](tools/polish/README.md): ⌃⌥E로 선택한 텍스트(없으면 입력창 전체)를 자연스러운 업무 영어로 교체 (`claude -p`)
 
 ## 새 Mac에 설치
