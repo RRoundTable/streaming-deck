@@ -42,7 +42,7 @@ if ! python3 "$here/focus.py" --note "$note" --apply >"$focus" 2>"$focus.err"; t
   exit 1
 fi
 
-prompt="$(sed -e "s|{{FOCUS_JSON}}|$focus|g" -e "s|{{PLUGIN_ROOT}}|$plugin_root|g" -e "s|{{DAILY_NOTE}}|$note|g" "$here/prompt.md")"
+prompt="$(sed -e "s|{{FOCUS_JSON}}|$focus|g" -e "s|{{PLUGIN_ROOT}}|$plugin_root|g" -e "s|{{DAILY_NOTE}}|$note|g" -e "s|{{HERE}}|$here|g" "$here/prompt.md")"
 cd "$HOME"
 # 사람 없이 끝까지 가야 하므로 권한 확인을 끈다.
 claude -p --model "$model" --permission-mode bypassPermissions "$prompt" </dev/null >"$out" 2>&1
