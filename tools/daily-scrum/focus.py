@@ -9,7 +9,7 @@
 4. Epic이 팀 보드에 없는 묶음은 루트와 같은 레포의 이슈들이 속한 Epic을 세어 후보를 낸다.
    표가 3개 이상이고 80% 이상이 한 Epic이며 루트가 내 이슈일 때만 "확실"로 본다.
 5. --apply면 확실한 묶음만 쓴다: 루트를 Epic의 sub-issue로 잇고, 루트와 묶음 항목을
-   Epic의 프로젝트 보드에 넣고, 닫힌 항목은 issue-record.py done으로 Done을 맞춘다.
+   Epic의 프로젝트 보드에 넣는다. Status는 보드 workflow가 넣는다.
 
 결과는 JSON 한 개로 stdout에 낸다. 조회 실패는 종료 코드 2로 끝낸다.
 """
@@ -211,7 +211,7 @@ def propose(org, c, me, team_boards, ops_board, vote_cache):
     return out
 
 
-def apply_link(org, c, prop, issue_record, me):
+def apply_link(org, c, prop, me):
     """Epic 밖 루트면 sub-issue로 잇고, 루트와 보드에 없는 내 항목을 Epic 보드에 넣는다."""
     root = c["head_node"]
     epic_repo, epic_num = prop["epic"].split("#")
@@ -231,15 +231,10 @@ def apply_link(org, c, prop, issue_record, me):
         targets[root["url"]] = root
     for it in my_off_board(c, me):
         targets[it["url"]] = it["node"]
+    # Status는 보드 workflow가 넣는다 (닫힌 항목 Done, 열린 항목 Backlog).
     for url, node in targets.items():
-        if run("%s 를 보드 %d에" % (ref(node), prop["board"]),
-               ["project", "item-add", str(prop["board"]), "--owner", org, "--url", url]) and node["state"] == "CLOSED":
-            p = subprocess.run([sys.executable, issue_record, "done", "--repo", "%s/%s" % (org, node["repository"]["name"]),
-                                "--issue", str(node["number"])], capture_output=True, text=True)
-            if p.returncode == 0:
-                writes.append("%s Status Done 확인" % ref(node))
-            else:
-                errors.append("%s done (exit %d): %s" % (ref(node), p.returncode, (p.stdout or p.stderr).strip()[-300:]))
+        run("%s 를 보드 %d에" % (ref(node), prop["board"]),
+            ["project", "item-add", str(prop["board"]), "--owner", org, "--url", url])
     return {"writes": writes, "errors": errors}
 
 
@@ -295,7 +290,7 @@ def main():
                 if board is None:
                     prop["reason"] = "Epic이 프로젝트 보드 여러 곳에 있음"
                 if a.apply and prop["certain"]:
-                    prop["applied"] = apply_link(org, c, prop, os.path.join(root, "scripts", "issue-record.py"), me)
+                    prop["applied"] = apply_link(org, c, prop, me)
                 links.append(dict(prop, kind="parent_and_board", root=c["head"]["ref"], root_title=c["head"]["title"], score=c["score"],
                                   off_board=[i["ref"] for i in off]))
         else:
@@ -303,7 +298,7 @@ def main():
             if prop.get("board"):
                 prop["project"] = titles.get(prop["board"])
             if a.apply and prop.get("certain"):
-                prop["applied"] = apply_link(org, c, prop, os.path.join(root, "scripts", "issue-record.py"), me)
+                prop["applied"] = apply_link(org, c, prop, me)
             off = [i["ref"] for i in c["items"] if i["node"] is not None and not i["boards"]]
             links.append(dict(prop, kind="parent_and_board", root=c["head"]["ref"], root_title=c["head"]["title"], score=c["score"], off_board=off))
             name, basis = (prop["project"], "candidate") if prop.get("project") else \
